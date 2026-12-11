@@ -115,7 +115,8 @@ with summary:
         st.markdown(f"**{country}** · {age} years old · {membership} member")
         st.write(f"Balance: **${balance:,.2f}**")
         st.write(f"Credit score: **{credit}** · Products: **{products}**")
-        st.write(f"Tenure: **{tenure} years** · Credit card: **{card}**")
+        tenure_label = "year" if tenure == 1 else "years"
+    st.write(f"Tenure: **{tenure} {tenure_label}** · Credit card: **{card}**")
         st.caption("Edit the sidebar or select another sample profile.")
 
 with output:
@@ -136,7 +137,7 @@ with output:
             metrics = st.columns(3)
             metrics[0].metric("Churn probability", f"{probability:.2%}")
             metrics[1].metric("Risk band", f"{icon} {band}")
-            metrics[2].metric("Model prediction", "Likely churn" if prediction else "Likely stay")
+            metrics[2].metric("Model prediction", "Churn" if prediction else "Stay")
             st.progress(probability, text="Estimated churn probability")
             st.caption("Demo bands: low under 30%, medium 30–59.99%, high 60% or more. "
                        "Risk bands and the model’s class prediction are calculated separately.")
