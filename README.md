@@ -132,10 +132,15 @@ The dashboard shows overall Random Forest feature importance. The separate SHAP 
 
 Scenario results describe the model's behavior, not the effect of a real customer intervention.
 
-### Dashboard Preview (earlier version)
+### Churn Studio in action
 
-#### Main Dashboard
-![Dashboard](Screenshots/dashboard.png)
+#### Dashboard and risk result
+![Churn Studio showing a synthetic customer and a high-risk prediction](Screenshots/dashboard.jpg)
+
+#### What-if comparison
+![Credit-score scenario showing the original and revised churn probabilities](Screenshots/scenario-comparison.jpg)
+
+### Model evaluation plots
 
 #### Roc Curve
 ![Roc Curve](Screenshots/roc_curve.png)
