@@ -1,6 +1,7 @@
+from pathlib import Path
+
 import streamlit as st
 import pandas as pd
-import numpy as np
 import joblib
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -14,9 +15,17 @@ st.set_page_config(
 
 # ---------------- LOAD MODEL ---------------- #
 
-model = joblib.load("models/churn_model.pkl")
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "churn_model.pkl"
 
-scaler = joblib.load("models/scaler.pkl")
+
+@st.cache_resource
+def load_model():
+    # The training notebook exports the Random Forest fitted on unscaled inputs.
+    # The separately saved scaler was only used for the logistic regression baseline.
+    return joblib.load(MODEL_PATH)
+
+
+model = load_model()
 
 # ---------------- TITLE ---------------- #
 
@@ -38,7 +47,7 @@ age = st.sidebar.slider("Age", 18, 92, 35)
 
 tenure = st.sidebar.slider("Tenure", 0, 10, 5)
 
-balance = st.sidebar.number_input("Balance", value=50000.0)
+balance = st.sidebar.number_input("Balance", min_value=0.0, value=50000.0)
 
 num_products = st.sidebar.slider("Number of Products", 1, 4, 2)
 
@@ -46,13 +55,11 @@ has_card = st.sidebar.selectbox("Has Credit Card", [0, 1])
 
 is_active = st.sidebar.selectbox("Is Active Member", [0, 1])
 
-salary = st.sidebar.number_input("Estimated Salary", value=100000.0)
+salary = st.sidebar.number_input("Estimated Salary", min_value=0.0, value=100000.0)
 
-gender_male = st.sidebar.selectbox("Gender Male", [0, 1])
+gender = st.sidebar.selectbox("Gender (dataset categories)", ["Female", "Male"])
 
-geo_germany = st.sidebar.selectbox("Germany", [0, 1])
-
-geo_spain = st.sidebar.selectbox("Spain", [0, 1])
+country = st.sidebar.selectbox("Country", ["France", "Germany", "Spain"])
 
 # ---------------- FEATURE ENGINEERING ---------------- #
 
@@ -73,9 +80,9 @@ input_data = pd.DataFrame({
     "HasCrCard": [has_card],
     "IsActiveMember": [is_active],
     "EstimatedSalary": [salary],
-    "Geography_Germany": [geo_germany],
-    "Geography_Spain": [geo_spain],
-    "Gender_Male": [gender_male],
+    "Geography_Germany": [int(country == "Germany")],
+    "Geography_Spain": [int(country == "Spain")],
+    "Gender_Male": [int(gender == "Male")],
     "BalanceSalaryRatio": [balance_salary_ratio],
     "TenureAgeRatio": [tenure_age_ratio],
     "ProductsPerBalance": [products_per_balance]
@@ -105,9 +112,10 @@ with col2:
 
 if st.button("Predict Churn Risk"):
 
-    prediction = model.predict(input_data)[0]
-
-    probability = model.predict_proba(input_data)[0][1]
+    model_input = input_data.loc[:, model.feature_names_in_]
+    prediction = model.predict(model_input)[0]
+    churn_index = list(model.classes_).index(1)
+    probability = model.predict_proba(model_input)[0][churn_index]
 
     # ---------------- RISK CATEGORY ---------------- #
 
@@ -148,12 +156,17 @@ if st.button("Predict Churn Risk"):
 
     # ---------------- FEATURE IMPORTANCE ---------------- #
 
+    st.caption("Risk bands are demo thresholds: low < 30%, medium < 60%, high ≥ 60%. "
+               "The churn label is the model’s separate class prediction.")
+
     st.markdown("---")
 
-    st.subheader("🔍 Top Feature Importance")
+    st.subheader("🔍 Global Feature Importance")
+    st.caption("Overall Random Forest feature importance, not an explanation of this "
+               "customer’s prediction. See the training notebook for SHAP analysis.")
 
     importance_df = pd.DataFrame({
-        "Feature": input_data.columns,
+        "Feature": model.feature_names_in_,
         "Importance": model.feature_importances_
     })
 
@@ -172,6 +185,7 @@ if st.button("Predict Churn Risk"):
     )
 
     st.pyplot(fig)
+    plt.close(fig)
 
 # ---------------- INPUT SUMMARY ---------------- #
 

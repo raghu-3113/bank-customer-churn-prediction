@@ -121,6 +121,8 @@ Key analyses performed:
 
 ## 🌐 Streamlit Dashboard
 
+The dashboard shows overall Random Forest feature importance. The separate SHAP analysis is in [the training notebook](notebooks/bank_churn_analysis.ipynb); it is not a per-customer explanation in the dashboard.
+
 ### Dashboard Preview
 
 #### Main Dashboard
@@ -165,22 +167,23 @@ Bank_Customer_Churn_Project
 ### Clone Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/bank-customer-churn-prediction.git
+git clone https://github.com/raghu-3113/bank-customer-churn-prediction.git
+cd bank-customer-churn-prediction
 ```
 
 ### Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### Run Streamlit App
 
 ```bash
-cd streamlit_app
-
-python -m streamlit run app.py
+python -m streamlit run streamlit_app/app.py
 ```
+
+The dashboard loads the included Random Forest model; no retraining is needed. It uses unscaled features, as in the notebook. The saved scaler is only for the logistic regression baseline. Use synthetic inputs in the public demo, not real customer data.
 
 ---
 

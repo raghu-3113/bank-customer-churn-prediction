@@ -1,0 +1,54 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import joblib
+import pandas as pd
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DashboardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = joblib.load(ROOT / "models" / "churn_model.pkl")
+
+    def test_predictions_match_saved_model_for_each_country(self):
+        for country in ("France", "Germany", "Spain"):
+            with self.subTest(country=country):
+                app = AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=20)
+                app.run()
+                next(box for box in app.selectbox if box.label == "Country").set_value(country)
+                app.button[0].click().run()
+                self.assertFalse(app.exception)
+                row = pd.DataFrame([{
+                    "CreditScore": 650, "Age": 35, "Tenure": 5, "Balance": 50000.0,
+                    "NumOfProducts": 2, "HasCrCard": 0, "IsActiveMember": 0,
+                    "EstimatedSalary": 100000.0, "Geography_Germany": int(country == "Germany"),
+                    "Geography_Spain": int(country == "Spain"), "Gender_Male": 0,
+                    "BalanceSalaryRatio": 50000 / 100001, "TenureAgeRatio": 5 / 36,
+                    "ProductsPerBalance": 2 / 50001,
+                }], columns=self.model.feature_names_in_)
+                expected = self.model.predict_proba(row)[0][list(self.model.classes_).index(1)]
+                self.assertEqual(app.metric[0].value, f"{expected:.2%}")
+
+    def test_zero_balance_and_salary_from_another_directory(self):
+        original = Path.cwd()
+        with tempfile.TemporaryDirectory() as working_dir:
+            try:
+                os.chdir(working_dir)
+                app = AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=20).run()
+                for field in app.number_input:
+                    self.assertEqual(field.min, 0.0)
+                    field.set_value(0.0)
+                app.button[0].click().run()
+                self.assertFalse(app.exception)
+                self.assertTrue(app.metric[0].value.endswith("%"))
+            finally:
+                os.chdir(original)
+
+
+if __name__ == "__main__":
+    unittest.main()
