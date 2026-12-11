@@ -116,7 +116,7 @@ with summary:
         st.write(f"Balance: **${balance:,.2f}**")
         st.write(f"Credit score: **{credit}** · Products: **{products}**")
         tenure_label = "year" if tenure == 1 else "years"
-    st.write(f"Tenure: **{tenure} {tenure_label}** · Credit card: **{card}**")
+        st.write(f"Tenure: **{tenure} {tenure_label}** · Credit card: **{card}**")
         st.caption("Edit the sidebar or select another sample profile.")
 
 with output:
