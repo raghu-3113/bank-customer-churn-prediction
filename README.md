@@ -123,7 +123,16 @@ Key analyses performed:
 
 The dashboard shows overall Random Forest feature importance. The separate SHAP analysis is in [the training notebook](notebooks/bank_churn_analysis.ipynb); it is not a per-customer explanation in the dashboard.
 
-### Dashboard Preview
+### Try it
+
+1. Load a synthetic customer profile or edit the sidebar controls.
+2. Select **Predict Churn Risk** to see the score and risk band.
+3. In **Compare a scenario**, change one input and see the difference in percentage points.
+4. Open **Model details** to see global feature importance and the encoded inputs.
+
+Scenario results describe the model's behavior, not the effect of a real customer intervention.
+
+### Dashboard Preview (earlier version)
 
 #### Main Dashboard
 ![Dashboard](Screenshots/dashboard.png)

@@ -1,196 +1,186 @@
 from pathlib import Path
 
-import streamlit as st
-import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
-import seaborn as sns
+import pandas as pd
+import streamlit as st
 
-# ---------------- PAGE CONFIG ---------------- #
-
-st.set_page_config(
-    page_title="AI Bank Churn Dashboard",
-    layout="wide"
-)
-
-# ---------------- LOAD MODEL ---------------- #
+st.set_page_config(page_title="Churn Studio | Banking analytics", page_icon="🏦", layout="wide")
 
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "churn_model.pkl"
+
+DEFAULT = {
+    "credit": 650, "age": 35, "tenure": 5, "balance": 50000.0,
+    "products": 2, "card": "No", "membership": "Inactive", "salary": 100000.0,
+    "gender": "Female", "country": "France",
+}
+
+PROFILES = {
+    "Baseline": {},
+    "Long-time active customer": {
+        "credit": 760, "age": 39, "tenure": 8, "balance": 25000.0,
+        "products": 2, "card": "Yes", "membership": "Active", "salary": 85000.0,
+        "gender": "Male", "country": "France",
+    },
+    "New inactive customer": {
+        "credit": 570, "age": 54, "tenure": 1, "balance": 110000.0,
+        "products": 1, "card": "Yes", "membership": "Inactive", "salary": 72000.0,
+        "gender": "Female", "country": "Germany",
+    },
+    "New customer with no balance": {
+        "credit": 690, "age": 27, "tenure": 0, "balance": 0.0,
+        "products": 1, "card": "No", "membership": "Active", "salary": 45000.0,
+        "gender": "Female", "country": "Spain",
+    },
+}
 
 
 @st.cache_resource
 def load_model():
-    # The training notebook exports the Random Forest fitted on unscaled inputs.
-    # The separately saved scaler was only used for the logistic regression baseline.
+    # This Random Forest was trained on unscaled features.
     return joblib.load(MODEL_PATH)
 
 
-model = load_model()
+def apply_profile():
+    st.session_state.update(DEFAULT | PROFILES[st.session_state["profile"]])
+    st.session_state.pop("result", None)
 
-# ---------------- TITLE ---------------- #
 
-st.title("🏦 AI-Powered Bank Customer Churn Prediction System")
-
-st.markdown("""
-This intelligent banking analytics system predicts customer churn probability and generates risk scores to support proactive retention strategies.
-""")
-
-st.markdown("---")
-
-# ---------------- SIDEBAR ---------------- #
-
-st.sidebar.header("Customer Input Features")
-
-credit_score = st.sidebar.slider("Credit Score", 300, 900, 650)
-
-age = st.sidebar.slider("Age", 18, 92, 35)
-
-tenure = st.sidebar.slider("Tenure", 0, 10, 5)
-
-balance = st.sidebar.number_input("Balance", min_value=0.0, value=50000.0)
-
-num_products = st.sidebar.slider("Number of Products", 1, 4, 2)
-
-has_card = st.sidebar.selectbox("Has Credit Card", [0, 1])
-
-is_active = st.sidebar.selectbox("Is Active Member", [0, 1])
-
-salary = st.sidebar.number_input("Estimated Salary", min_value=0.0, value=100000.0)
-
-gender = st.sidebar.selectbox("Gender (dataset categories)", ["Female", "Male"])
-
-country = st.sidebar.selectbox("Country", ["France", "Germany", "Spain"])
-
-# ---------------- FEATURE ENGINEERING ---------------- #
-
-balance_salary_ratio = balance / (salary + 1)
-
-tenure_age_ratio = tenure / (age + 1)
-
-products_per_balance = num_products / (balance + 1)
-
-# ---------------- INPUT DATAFRAME ---------------- #
-
-input_data = pd.DataFrame({
-    "CreditScore": [credit_score],
-    "Age": [age],
-    "Tenure": [tenure],
-    "Balance": [balance],
-    "NumOfProducts": [num_products],
-    "HasCrCard": [has_card],
-    "IsActiveMember": [is_active],
-    "EstimatedSalary": [salary],
-    "Geography_Germany": [int(country == "Germany")],
-    "Geography_Spain": [int(country == "Spain")],
-    "Gender_Male": [int(gender == "Male")],
-    "BalanceSalaryRatio": [balance_salary_ratio],
-    "TenureAgeRatio": [tenure_age_ratio],
-    "ProductsPerBalance": [products_per_balance]
-})
-
-# ---------------- CUSTOMER PROFILE SECTION ---------------- #
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.subheader("📋 Customer Profile")
-
-    st.write(f"**Credit Score:** {credit_score}")
-    st.write(f"**Age:** {age}")
-    st.write(f"**Balance:** ${balance:,.2f}")
-    st.write(f"**Products:** {num_products}")
-
-with col2:
-    st.subheader("📊 Engagement Metrics")
-
-    st.write(f"**Active Member:** {is_active}")
-    st.write(f"**Has Credit Card:** {has_card}")
-    st.write(f"**Estimated Salary:** ${salary:,.2f}")
-    st.write(f"**Tenure:** {tenure} years")
-
-# ---------------- PREDICTION ---------------- #
-
-if st.button("Predict Churn Risk"):
-
-    model_input = input_data.loc[:, model.feature_names_in_]
-    prediction = model.predict(model_input)[0]
+def score(model, features):
+    ordered = features.loc[:, model.feature_names_in_]
     churn_index = list(model.classes_).index(1)
-    probability = model.predict_proba(model_input)[0][churn_index]
+    probability = float(model.predict_proba(ordered)[0][churn_index])
+    return probability, int(model.predict(ordered)[0])
 
-    # ---------------- RISK CATEGORY ---------------- #
 
-    if probability < 0.3:
-        risk = "🟢 Low Risk"
+def risk_band(probability):
+    if probability < 0.30:
+        return "Low", "🟢"
+    if probability < 0.60:
+        return "Medium", "🟠"
+    return "High", "🔴"
 
-    elif probability < 0.6:
-        risk = "🟠 Medium Risk"
 
-    else:
-        risk = "🔴 High Risk"
+for key, value in DEFAULT.items():
+    st.session_state.setdefault(key, value)
 
-    st.markdown("---")
-
-    st.subheader("📈 Prediction Results")
-
-    metric1, metric2 = st.columns(2)
-
-    with metric1:
-        st.metric(
-            label="Churn Probability",
-            value=f"{probability:.2%}"
-        )
-
-    with metric2:
-        st.metric(
-            label="Risk Category",
-            value=risk
-        )
-
-    # ---------------- PREDICTION MESSAGE ---------------- #
-
-    if prediction == 1:
-        st.error("⚠️ Customer is likely to churn.")
-
-    else:
-        st.success("✅ Customer is likely to stay.")
-
-    # ---------------- FEATURE IMPORTANCE ---------------- #
-
-    st.caption("Risk bands are demo thresholds: low < 30%, medium < 60%, high ≥ 60%. "
-               "The churn label is the model’s separate class prediction.")
-
-    st.markdown("---")
-
-    st.subheader("🔍 Global Feature Importance")
-    st.caption("Overall Random Forest feature importance, not an explanation of this "
-               "customer’s prediction. See the training notebook for SHAP analysis.")
-
-    importance_df = pd.DataFrame({
-        "Feature": model.feature_names_in_,
-        "Importance": model.feature_importances_
-    })
-
-    importance_df = importance_df.sort_values(
-        by="Importance",
-        ascending=False
-    ).head(10)
-
-    fig, ax = plt.subplots(figsize=(8,5))
-
-    sns.barplot(
-        x="Importance",
-        y="Feature",
-        data=importance_df,
-        ax=ax
+model = load_model()
+with st.sidebar:
+    st.markdown("### Customer simulator")
+    st.selectbox(
+        "Load a sample profile", list(PROFILES), key="profile", on_change=apply_profile,
+        help="These are synthetic examples. You can edit any field after loading one.",
     )
+    st.divider()
+    st.markdown("#### Customer")
+    country = st.selectbox("Country", ["France", "Germany", "Spain"], key="country")
+    age = st.slider("Age", 18, 92, key="age")
+    gender = st.selectbox("Gender (dataset categories)", ["Female", "Male"], key="gender")
+    credit = st.slider("Credit Score", 300, 900, key="credit")
+    salary = st.number_input("Estimated Salary", min_value=0.0, step=1000.0, key="salary")
+    st.markdown("#### Bank relationship")
+    tenure = st.slider("Tenure (years)", 0, 10, key="tenure")
+    balance = st.number_input("Balance", min_value=0.0, step=1000.0, key="balance")
+    products = st.slider("Products held", 1, 4, key="products")
+    card = st.selectbox("Credit card", ["No", "Yes"], key="card")
+    membership = st.radio("Membership", ["Active", "Inactive"], key="membership", horizontal=True)
 
-    st.pyplot(fig)
-    plt.close(fig)
+features = pd.DataFrame([{
+    "CreditScore": credit,
+    "Age": age,
+    "Tenure": tenure,
+    "Balance": balance,
+    "NumOfProducts": products,
+    "HasCrCard": int(card == "Yes"),
+    "IsActiveMember": int(membership == "Active"),
+    "EstimatedSalary": salary,
+    "Geography_Germany": int(country == "Germany"),
+    "Geography_Spain": int(country == "Spain"),
+    "Gender_Male": int(gender == "Male"),
+    "BalanceSalaryRatio": balance / (salary + 1),
+    "TenureAgeRatio": tenure / (age + 1),
+    "ProductsPerBalance": products / (balance + 1),
+}])
+fingerprint = tuple(features.iloc[0])
 
-# ---------------- INPUT SUMMARY ---------------- #
+st.caption("BANK CUSTOMER CHURN  /  PORTFOLIO DEMO")
+st.title("Churn Studio")
+st.write("Explore how a Random Forest estimates whether a bank customer might leave.")
+st.caption("Use synthetic inputs only. This demo is not intended for banking decisions.")
 
-st.markdown("---")
+summary, output = st.columns([1, 1.65], gap="large")
+with summary:
+    with st.container(border=True):
+        st.subheader("Customer snapshot")
+        st.markdown(f"**{country}** · {age} years old · {membership} member")
+        st.write(f"Balance: **${balance:,.2f}**")
+        st.write(f"Credit score: **{credit}** · Products: **{products}**")
+        st.write(f"Tenure: **{tenure} years** · Credit card: **{card}**")
+        st.caption("Edit the sidebar or select another sample profile.")
 
-st.subheader("🧾 Customer Input Summary")
+with output:
+    with st.container(border=True):
+        st.subheader("Churn risk")
+        if st.button("Predict Churn Risk", type="primary", width="stretch"):
+            probability, prediction = score(model, features)
+            st.session_state["result"] = (fingerprint, probability, prediction)
 
-st.write(input_data)
+        result = st.session_state.get("result")
+        if result is None:
+            st.info("Load or edit a profile, then run a prediction to see its score and risk band.")
+        elif result[0] != fingerprint:
+            st.info("The profile has changed. Run the prediction again to update the result.")
+        else:
+            _, probability, prediction = result
+            band, icon = risk_band(probability)
+            metrics = st.columns(3)
+            metrics[0].metric("Churn probability", f"{probability:.2%}")
+            metrics[1].metric("Risk band", f"{icon} {band}")
+            metrics[2].metric("Model prediction", "Likely churn" if prediction else "Likely stay")
+            st.progress(probability, text="Estimated churn probability")
+            st.caption("Demo bands: low under 30%, medium 30–59.99%, high 60% or more. "
+                       "Risk bands and the model’s class prediction are calculated separately.")
+
+if result is not None and result[0] == fingerprint:
+    compare, details = st.tabs(["Compare a scenario", "Model details"])
+    with compare:
+        st.subheader("What if one detail changed?")
+        scenario = st.selectbox("Change one input", ["Membership", "Products held", "Credit score"])
+        trial = features.copy()
+        if scenario == "Membership":
+            value = st.radio("Scenario membership", ["Active", "Inactive"],
+                             index=int(membership == "Active"), horizontal=True)
+            trial.loc[0, "IsActiveMember"] = int(value == "Active")
+        elif scenario == "Products held":
+            value = st.slider("Scenario products", 1, 4, 2)
+            trial.loc[0, "NumOfProducts"] = value
+            trial.loc[0, "ProductsPerBalance"] = value / (balance + 1)
+        else:
+            value = st.slider("Scenario credit score", 300, 900, min(credit + 50, 900))
+            trial.loc[0, "CreditScore"] = value
+
+        trial_probability, _ = score(model, trial)
+        delta = (trial_probability - probability) * 100
+        current, changed = st.columns(2)
+        current.metric("Current profile", f"{probability:.2%}")
+        changed.metric("Scenario", f"{trial_probability:.2%}", f"{delta:+.2f} pp",
+                       delta_color="inverse", help="pp means percentage points.")
+        st.caption("Only the selected input and any directly related derived feature change. "
+                   "This compares model outputs and does not estimate the effect of a real intervention.")
+
+    with details:
+        st.subheader("Global feature importance")
+        st.caption("Overall importance across the Random Forest, not reasons for this individual score. "
+                   "The repository’s training notebook contains separate SHAP analysis.")
+        importance = pd.Series(model.feature_importances_, index=model.feature_names_in_)
+        top = importance.nlargest(8).sort_values()
+        fig, ax = plt.subplots(figsize=(8.4, 3.65), layout="constrained")
+        ax.barh(top.index, top.values, color="#0F766E")
+        ax.set_xlabel("Random Forest importance")
+        ax.xaxis.grid(alpha=0.18)
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        st.pyplot(fig)
+        plt.close(fig)
+        with st.expander("Show encoded inputs"):
+            st.dataframe(features, hide_index=True)

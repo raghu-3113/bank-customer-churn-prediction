@@ -50,5 +50,25 @@ class DashboardTest(unittest.TestCase):
                 os.chdir(original)
 
 
+    def test_presets_and_what_if_keep_baseline_independent(self):
+        app = AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=20).run()
+        preset = next(box for box in app.selectbox if box.label == "Load a sample profile")
+        preset.set_value("New inactive customer").run()
+        self.assertEqual(next(box for box in app.selectbox if box.label == "Country").value, "Germany")
+        self.assertEqual(next(slider for slider in app.slider if slider.label == "Age").value, 54)
+        app.button[0].click().run()
+        baseline = app.metric[0].value
+        self.assertNotEqual(next(metric for metric in app.metric if metric.label == "Scenario").value,
+                            baseline)
+        comparison = next(box for box in app.selectbox if box.label == "Change one input")
+        comparison.set_value("Products held").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.metric[0].value, baseline)
+        self.assertEqual(next(slider for slider in app.slider if slider.label == "Products held").value, 1)
+        next(box for box in app.selectbox if box.label == "Country").set_value("Spain").run()
+        self.assertFalse(app.metric)
+        self.assertTrue(any("profile has changed" in info.value for info in app.info))
+
+
 if __name__ == "__main__":
     unittest.main()
