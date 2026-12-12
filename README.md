@@ -76,7 +76,7 @@ The input CSV used for these results has SHA-256 `31be60acb8660d5a343b85debd4ad4
 
 ## Deployment
 
-In Streamlit Community Cloud, select `main`, Python 3.12 and `streamlit_app/app.py`. The app uses the root `requirements.txt` and the model in `models/churn_model.pkl`. The baseline profile should return 19.76%.
+In Streamlit Community Cloud, select `main`, Python 3.12 or 3.14 and `streamlit_app/app.py`. The app uses the root `requirements.txt` and the model in `models/churn_model.pkl`. The baseline profile should return 19.76%.
 
 Use synthetic profiles only. The data covers one year, three countries and two recorded gender categories. A random split cannot establish how the model will perform on future customers.
 
