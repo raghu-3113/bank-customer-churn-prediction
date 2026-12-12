@@ -1,22 +1,18 @@
-# Churn Studio | Bank customer churn prediction
+# Bank customer churn prediction
 
-Which customers might leave, and how many would a retention team miss? This Streamlit app scores synthetic customer profiles with a Random Forest, shows how the trees reached each score and compares alternative scenarios.
+A random forest correctly classified 86.9% of the test set but caught only 181 of the 407 customers who left. Lowering the threshold from 50% to 30% caught 82 more churners and added 128 false positives.
 
-[Public demo](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Engineering review and interview guide](docs/review.md)
+[Public demo](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Error analysis](docs/audit.md)
 
-The screenshots show the tested local build.
+![Customer profile and membership comparison](docs/images/dashboard.jpg)
 
-![Baseline customer and membership comparison](Screenshots/dashboard.jpg)
+## Using the dashboard
 
-## Try a two-minute demo
+Choose **New inactive customer** in the sidebar. The model gives this example an 88.61% churn score. Switch membership to active in **Compare scenarios** to see how the score changes with the other inputs held fixed. This comparison can't tell us whether an offer would prevent churn.
 
-1. In **Profile builder**, choose **New inactive customer**. The forest estimates an 88.61% chance of churn for this synthetic profile.
-2. Compare active and inactive membership. The scenario changes one input while keeping the original profile available. This measures model sensitivity. It cannot establish that an intervention would prevent churn.
-3. Open **Explain this score**. Split contributions across 200 trees reconcile the starting estimate with the final score. Expand the table to see every encoded input.
-4. Open **Model performance** to see how changing the cutoff affects outreach volume and missed churners.
+**Explain this score** shows how each feature moves the prediction away from the average at the roots of the 200 trees. **Model performance** shows the trade-off between catching churners and contacting customers who would have stayed.
 
-![Scenario comparison for a higher-risk customer](Screenshots/scenario-comparison.jpg)
-![Individual tree path contributions](Screenshots/explanation.jpg)
+[Scenario example](docs/images/scenario_comparison.jpg) · [Prediction breakdown](docs/images/explanation.jpg)
 
 ## Run locally
 
@@ -35,39 +31,16 @@ python -m streamlit run streamlit_app/app.py
 
 On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Open the local URL printed by Streamlit.
 
-## Architecture
+## Model comparison
 
-```mermaid
-flowchart LR
-    CSV[Local CSV] --> V[Remove identifiers and check labels]
-    V --> E[Shared validation and encoding]
-    E --> S[Stratified split]
-    S --> L[Scaled logistic regression]
-    S --> F[Random forest]
-    L --> M[Compare holdout and CV metrics]
-    F --> M
-    U[Streamlit profile or scenario] --> E
-    E --> P[Score with reviewed forest]
-    A[Checksum verified model] --> P
-    P --> D[Risk bands and tree path explanations]
-```
-
-- **streamlit_app/** contains the Streamlit UI, interactive Altair charts and shared pandas/NumPy scoring code.
-- **models/** contains the deployed scikit-learn forest and the historical baseline scaler. Only the forest is loaded by the app.
-- **evaluate.py** and **notebooks/** cover validation, training, EDA and offline SHAP analysis.
-- **tests/** and **.github/workflows/** cover scoring and Streamlit integration on Python 3.12.
-- **Screenshots/** contains browser captures and notebook plots. **reports/** preserves the original project reports.
-
-## What the experiment found
-
-The [source CSV](https://drive.google.com/file/d/1TpMEWG4De0sD_P7_VJ7HtjT_89jlJHpQ/view) contains 10,000 unique customers. The target is `Exited = 1`. A stratified 80/20 split with seed 42 held out 407 churners and 1,593 customers who stayed. Five-fold stratified cross-validation used only the 8,000 training rows.
+The dataset has 10,000 customers. A stratified 80/20 split (seed 42) put 407 churners and 1,593 customers who stayed in the test set. Five-fold cross-validation used only the 8,000 training rows.
 
 | Model | CV ROC AUC ± SD | Test ROC AUC | Average precision | Brier score ↓ | Accuracy | Churn recall |
 |---|---:|---:|---:|---:|---:|---:|
 | Logistic regression | 0.770 ± 0.023 | 0.779 | 0.483 | 0.134 | 81.05% | 20.9% |
 | Random Forest | 0.861 ± 0.011 | 0.864 | 0.718 | 0.101 | 86.90% | 44.5% |
 
-**The default forest missed 226 churners.** Predicting that everyone stays already gives 79.65% accuracy. For retention planning, compare the number of customers contacted with the number of actual churners reached.
+Predicting that everyone stays would give 79.65% accuracy. The table shows how the decision threshold affects the number of people flagged for follow-up.
 
 | Forest score above | Flagged | True positives | False positives | Missed | Precision | Recall |
 |---|---:|---:|---:|---:|---:|---:|
@@ -75,17 +48,17 @@ The [source CSV](https://drive.google.com/file/d/1TpMEWG4De0sD_P7_VJ7HtjT_89jlJH
 | 50% | 217 | 181 | 36 | 226 | 83.4% | 44.5% |
 | 60% | 163 | 146 | 17 | 261 | 89.6% | 35.9% |
 
-The model predicts churn above 50%. Display bands are separate, with medium starting at 30% and high at 60%. The historical reports round some of these values. No cutoff has been optimized for a bank's costs.
+The classifier predicts churn above 50%. The dashboard labels scores from 30% to below 60% as medium risk and scores from 60% as high risk. These cutoffs are examples. Choosing one for outreach would require cost and outcome data.
 
-[ROC curve](Screenshots/roc_curve.png) · [Global importance](Screenshots/feature_importance.png) · [Churn-class SHAP summary](Screenshots/shap_summary.png)
+[ROC curve](docs/images/roc_curve.png) · [Global importance](docs/images/feature_importance.png) · [Churn-class SHAP summary](docs/images/shap_summary.png)
 
 ## Error analysis by group
 
 At the default threshold, the model missed **47 of 50 churners aged 18–34** and **42 of 124 aged 50–92**. It also underestimated observed churn in the two highest score bins. These historical differences warrant investigation before any use in outreach. See the [group and calibration audit](docs/audit.md).
 
-## Reproduce the analysis
+## Reproduce the results
 
-The original file contains names and customer IDs, so this README omits the public download link. Obtain an authorized copy from the data owner. Store the CSV locally as `data/bank_churn.csv`. Keep the source private. The reviewed file has SHA-256 `31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2`.
+The app runs without the original data. To repeat the experiment, place an authorized copy of the CSV at `data/bank_churn.csv`. It contains customer identifiers and should stay out of Git.
 
 ```bash
 python evaluate.py
@@ -94,17 +67,18 @@ python -m pip install -r requirements-analysis.txt
 python -m nbconvert --to notebook --execute notebooks/bank_churn_analysis.ipynb --output-dir outputs --ExecutePreprocessor.timeout=180
 ```
 
-The loader checks customer uniqueness and binary labels. A fixed feature list excludes identifiers, year and target. The encoder checks bounds and categories, uses France and female as reference categories and adds three ratios with one added to each denominator. Only logistic regression uses standardization, fitted inside each fold. The forest uses 200 trees, maximum depth 10 and seed 42. On the reviewed data the retrained and deployed forests produced identical holdout scores.
+- [evaluate.py](evaluate.py) checks for duplicate customer IDs and binary labels, compares both models and checks the saved forest against the retrained one. Their scores matched on all 2,000 test rows.
+- [scoring.py](streamlit_app/scoring.py) builds the same 14 features for training and the app. It excludes identifiers, year and the target (`Exited`). The three ratios use balance, salary, tenure, age and product count. Each denominator includes an extra 1 to handle zeros.
+- Logistic regression fits a standard scaler inside each fold. The forest uses unscaled inputs, 200 trees, a maximum depth of 10 and seed 42.
+- [audit.py](audit.py) compares predicted and observed churn by score range and reports errors by age, gender and country.
 
-The notebook exports candidates to **outputs/**. Review provenance, evaluation, class order and feature compatibility before updating the deployed artifact, its SHA-256 in `scoring.py`, performance tables and screenshots. Joblib files can execute code. Only load trusted artifacts.
+The input CSV used for these results has SHA-256 `31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2`. The notebook writes candidate models to `outputs/`. Only load trusted joblib files. The app verifies the saved forest's checksum before loading it.
 
-## Deploy and maintain
+## Deployment
 
-On Streamlit Community Cloud, select this repository, the reviewed branch, Python 3.12 and **streamlit_app/app.py**. Keep **requirements.txt** at the root. Confirm the baseline score is 19.76% and try the scenario tab. No secrets are needed. Submit changes through a feature branch with passing tests and refresh browser captures when the UI changes.
+In Streamlit Community Cloud, select `main`, Python 3.12 and `streamlit_app/app.py`. The app uses the root `requirements.txt` and the model in `models/churn_model.pkl`. The baseline profile should return 19.76%.
 
-## Limitations and next steps
-
-Use synthetic inputs only. The dataset covers three countries and two recorded gender categories. Age, gender and geography require fairness and legal review. A single-year random split cannot establish future performance. Scores may be poorly calibrated outside the training distribution. Validate on a later cohort, check calibration and group error rates, and test retention offers in a controlled study before making operational decisions.
+Use synthetic profiles only. The data covers one year, three countries and two recorded gender categories. A random split cannot establish how the model will perform on future customers.
 
 ## Author and license
 
