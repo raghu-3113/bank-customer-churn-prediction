@@ -82,7 +82,12 @@ def chart(values, title, signed=False):
         alt.Chart(data)
         .mark_bar(cornerRadiusEnd=4, size=16)
         .encode(
-            y=alt.Y("Feature:N", sort=list(values.index), title=None),
+            y=alt.Y(
+                "Feature:N",
+                sort=list(values.index),
+                title=None,
+                axis=alt.Axis(labelLimit=155),
+            ),
             x=alt.X("Value:Q", axis=alt.Axis(format=".0%"), title=title),
             color=alt.condition(
                 "datum.Value < 0",
