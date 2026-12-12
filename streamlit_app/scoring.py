@@ -1,4 +1,5 @@
 """Shared training and inference contract for the bank churn dataset."""
+
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -11,24 +12,43 @@ from sklearn.ensemble import RandomForestClassifier
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models/churn_model.pkl"
 MODEL_SHA = "d630a2509b47b4496bc6411dc92ccfaca866ab560098b1322e9d88ac692068be"
 RANGES = {
-    "CreditScore": (300, 900), "Age": (18, 92), "Tenure": (0, 10),
-    "Balance": (0, 1e9), "NumOfProducts": (1, 4), "HasCrCard": (0, 1),
-    "IsActiveMember": (0, 1), "EstimatedSalary": (0, 1e9),
+    "CreditScore": (300, 900),
+    "Age": (18, 92),
+    "Tenure": (0, 10),
+    "Balance": (0, 1e9),
+    "NumOfProducts": (1, 4),
+    "HasCrCard": (0, 1),
+    "IsActiveMember": (0, 1),
+    "EstimatedSalary": (0, 1e9),
 }
 CATEGORIES = {"Geography": ("France", "Germany", "Spain"), "Gender": ("Female", "Male")}
-FEATURES = [*RANGES, "Geography_Germany", "Geography_Spain", "Gender_Male",
-            "BalanceSalaryRatio", "TenureAgeRatio", "ProductsPerBalance"]
+FEATURES = [
+    *RANGES,
+    "Geography_Germany",
+    "Geography_Spain",
+    "Gender_Male",
+    "BalanceSalaryRatio",
+    "TenureAgeRatio",
+    "ProductsPerBalance",
+]
 
 
 def encode(rows: pd.DataFrame) -> pd.DataFrame:
     """Validate raw profiles and exclude identifiers, year and target by construction."""
-    if rows.empty or not rows.columns.is_unique or not set(RANGES).union(CATEGORIES) <= set(rows):
+    if (
+        rows.empty
+        or not rows.columns.is_unique
+        or not set(RANGES).union(CATEGORIES) <= set(rows)
+    ):
         raise ValueError("Expected complete profiles with unique column names.")
     x = rows[list(RANGES)].copy()
     for name, (low, high) in RANGES.items():
         values = x[name]
-        if (not pd.api.types.is_numeric_dtype(values) or values.isna().any()
-                or not values.between(low, high).all()):
+        if (
+            not pd.api.types.is_numeric_dtype(values)
+            or values.isna().any()
+            or not values.between(low, high).all()
+        ):
             raise ValueError(f"{name} must be numeric and between {low} and {high}.")
         if name not in ("Balance", "EstimatedSalary") and (values % 1 != 0).any():
             raise ValueError(f"{name} must be an integer.")
@@ -49,8 +69,11 @@ def load_model(path: Path = MODEL_PATH) -> RandomForestClassifier:
     if sha256(payload).hexdigest() != MODEL_SHA:
         raise ValueError("Model checksum mismatch.")
     model = joblib.load(BytesIO(payload))
-    if (not isinstance(model, RandomForestClassifier)
-            or list(model.feature_names_in_) != FEATURES or list(model.classes_) != [0, 1]):
+    if (
+        not isinstance(model, RandomForestClassifier)
+        or list(model.feature_names_in_) != FEATURES
+        or list(model.classes_) != [0, 1]
+    ):
         raise ValueError("Incompatible churn model.")
     return model
 
@@ -65,10 +88,12 @@ def probabilities(model: RandomForestClassifier, rows: pd.DataFrame) -> np.ndarr
 def risk_band(score: float) -> str:
     if not 0 <= score <= 1:
         raise ValueError("Expected a probability.")
-    return "Low" if score < .30 else "Medium" if score < .60 else "High"
+    return "Low" if score < 0.30 else "Medium" if score < 0.60 else "High"
 
 
-def contributions(model: RandomForestClassifier, row: pd.DataFrame) -> tuple[float, pd.Series]:
+def contributions(
+    model: RandomForestClassifier, row: pd.DataFrame
+) -> tuple[float, pd.Series]:
     """Average parent-to-child changes in churn share along each tree's path."""
     if len(row) != 1:
         raise ValueError("Explain exactly one profile.")
