@@ -4,7 +4,7 @@ Which customers might leave, and how many would a retention team miss? This Stre
 
 [Public demo](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Engineering review and interview guide](docs/review.md)
 
-The public deployment may run an earlier revision. The screenshots below show this branch.
+The screenshots show the tested local build.
 
 ![Baseline customer and membership comparison](Screenshots/dashboard.jpg)
 
@@ -23,7 +23,7 @@ The public deployment may run an earlier revision. The screenshots below show th
 Use Python 3.12. The dashboard includes its trained model and requires no credentials or dataset.
 
 ```bash
-git clone --branch feat/churn-analysis-workbench https://github.com/raghu-3113/bank-customer-churn-prediction.git
+git clone https://github.com/raghu-3113/bank-customer-churn-prediction.git
 cd bank-customer-churn-prediction
 python -m venv .venv
 source .venv/bin/activate
@@ -33,7 +33,7 @@ python -m unittest discover -s tests -v
 python -m streamlit run streamlit_app/app.py
 ```
 
-On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Open the local URL printed by Streamlit. After merge, clone the default branch instead.
+On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Open the local URL printed by Streamlit.
 
 ## Architecture
 
@@ -79,12 +79,17 @@ The model predicts churn above 50%. Display bands are separate, with medium star
 
 [ROC curve](Screenshots/roc_curve.png) · [Global importance](Screenshots/feature_importance.png) · [Churn-class SHAP summary](Screenshots/shap_summary.png)
 
+## Error analysis by group
+
+At the default threshold, the model missed **47 of 50 churners aged 18–34** and **42 of 124 aged 50–92**. It also underestimated observed churn in the two highest score bins. These historical differences warrant investigation before any use in outreach. See the [group and calibration audit](docs/audit.md).
+
 ## Reproduce the analysis
 
-Store the authorized CSV locally as `data/bank_churn.csv`. Keep the source private. The reviewed file has SHA-256 `31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2`.
+The original file contains names and customer IDs, so this README omits the public download link. Obtain an authorized copy from the data owner. Store the CSV locally as `data/bank_churn.csv`. Keep the source private. The reviewed file has SHA-256 `31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2`.
 
 ```bash
 python evaluate.py
+python audit.py
 python -m pip install -r requirements-analysis.txt
 python -m nbconvert --to notebook --execute notebooks/bank_churn_analysis.ipynb --output-dir outputs --ExecutePreprocessor.timeout=180
 ```

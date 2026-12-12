@@ -10,9 +10,9 @@ Reviewed baseline [65ff80a](https://github.com/raghu-3113/bank-customer-churn-pr
 | 2. Protect inputs | The notebook preview exposed names and identifiers. Model loading trusted any replacement file. | Cleared saved cell outputs, removed the raw preview, excluded identifiers, ignored local CSVs and verified model bytes before loading. |
 | 3. Interpret performance | Accuracy obscured missed churners. SHAP received both classes. | Added five-fold comparison, precision and recall at three cutoffs, Brier score, average precision and class-1 SHAP on a seeded sample of 250. |
 | 4. Explain a profile | Static global importance could be mistaken for an individual explanation. | Separate scenario, individual path and global performance views. One forest probability pass per score also supplies the class. |
-| 5. Ship reliably | Notebook libraries and unused XGBoost installed with the app. Three dashboard tests ran manually. | Pinned direct dependencies, isolated notebook packages, added CI and expanded to ten tests. |
+| 5. Ship reliably | Notebook libraries and unused XGBoost installed with the app. Three dashboard tests ran manually. | Pinned direct dependencies, isolated notebook packages, added CI and expanded to twelve tests. |
 
-The review found no app credentials in tracked source. The linked dataset contains personal fields. Do not redistribute it or commit executed notebooks. Cleaning current files does not remove data from Git history. The owner should review historical notebook outputs and the sharing permissions of the original Drive file. No history was rewritten.
+The review found no app credentials in tracked source. The original dataset contains personal fields. Do not redistribute it or commit executed notebooks. Cleaning current files does not remove data from Git history. The owner should review historical notebook outputs and the sharing permissions of the original Drive file. No history was rewritten.
 
 ## Interview questions
 
@@ -31,6 +31,7 @@ The review found no app credentials in tracked source. The linked dataset contai
 ## Change inventory
 
 Added
+- `audit.py`, `docs/audit.md`, `tests/test_audit.py`
 - `.github/workflows/tests.yml`, `.gitignore`, `requirements-analysis.txt`
 - `evaluate.py`, `streamlit_app/scoring.py`, `tests/test_scoring.py`
 - `Screenshots/explanation.jpg`, `docs/review.md`
@@ -54,4 +55,4 @@ No tracked files were deleted. Superseded screenshots were replaced in place.
 
 This change shares preprocessing between training and Streamlit, verifies the saved model, and adds scenario analysis with individual explanations and threshold trade-offs. It preserves the deployed forest and adds a reproducible comparison against logistic regression.
 
-Review the notebook from a clean kernel, run the ten tests and compare the baseline and inactive profiles. The linked dataset is required only for analysis. The public app remains on its configured deployment branch until release.
+Review the notebook from a clean kernel, run the twelve tests and compare the baseline and inactive profiles. The original dataset is required only for analysis. The public app remains on its configured deployment branch until release.
