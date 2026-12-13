@@ -2,7 +2,7 @@
 
 A random forest correctly classified 86.9% of the test set but caught only 181 of the 407 customers who left. Lowering the threshold from 50% to 30% caught 82 more churners and added 128 false positives.
 
-[Public demo](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Error analysis](docs/audit.md)
+[Open Churn Studio](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Error analysis](docs/audit.md)
 
 ![Customer profile and membership comparison](docs/images/dashboard.jpg)
 
@@ -13,6 +13,12 @@ Choose **New inactive customer** in the sidebar. The model gives this example an
 **Explain this score** shows how each feature moves the prediction away from the average at the roots of the 200 trees. **Model performance** shows the trade-off between catching churners and contacting customers who would have stayed.
 
 [Scenario example](docs/images/scenario_comparison.jpg) · [Prediction breakdown](docs/images/explanation.jpg)
+
+## Check the demo link
+
+Streamlit may put an idle demo to sleep. If you see a wake-up prompt, select it and wait for the dashboard to load.
+
+On GitHub, **Actions → Check the demo link** opens the README link in a signed-out Chrome session. It checks for a churn score and opens **Model performance**. The same check runs when a pull request changes this README.
 
 ## Run locally
 
