@@ -16,6 +16,8 @@ Choose **New inactive customer** in the sidebar. The model gives this example an
 
 ## Check the demo link
 
+Streamlit may put an idle demo to sleep. If you see a wake-up prompt, select it and wait for the dashboard to load.
+
 On GitHub, **Actions → Check the demo link** opens the README link in a signed-out Chrome session. It checks for a churn score and opens **Model performance**. The same check runs when a pull request changes this README.
 
 ## Run locally
