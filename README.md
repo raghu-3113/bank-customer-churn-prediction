@@ -2,7 +2,7 @@
 
 A random forest correctly classified 86.9% of the test set but caught only 181 of the 407 customers who left. Lowering the threshold from 50% to 30% caught 82 more churners and added 128 false positives.
 
-[Open Churn Studio](https://bank-customer-churn-prediction-zehbhebulm3jrxfhnstjvy.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Error analysis](docs/audit.md)
+[Open Churn Studio](https://churnstudio.streamlit.app/) · [Analysis notebook](notebooks/bank_churn_analysis.ipynb) · [Error analysis](docs/audit.md)
 
 ![Customer profile and membership comparison](docs/images/dashboard.jpg)
 
